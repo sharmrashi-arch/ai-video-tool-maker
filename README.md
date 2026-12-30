@@ -91,6 +91,10 @@ py -3 -m venv .venv
 
 Keys bharne ke baad app ko **restart** karo. Header ke chips (Gemini / Cloudflare / Voice) batate hain ki kaunsi key set hai.
 
+**Tested Hindi voices (Cartesia):**
+- **Siya** — `4459a9a5-69d6-4680-b970-e13dc51845b6` (expressive storytelling, female — default)
+- **Anuj** — `7e8cb11d-37af-476b-ab8f-25da99b18644` (expressive male, storytelling)
+
 > **JSON mode** mein sirf Cloudflare + Voice keys chahiye — Gemini ki zaroorat nahi.
 
 ### 4. Optional settings (`.env` mein)
@@ -182,5 +186,5 @@ Dummy images + tone audio + Hindi captions se 2-scene test video banata hai: `ou
 - [x] Fonts + FFmpeg self-test pass (`SELFTEST OK`)
 - [x] Gemini script generation verified (primary: `gemini-3.5-flash-lite`)
 - [x] Cartesia Hindi voiceover verified (voice: Siya, `hi`)
-- [ ] Cloudflare FLUX image generation verified (awaiting `CF_ACCOUNT_ID`)
-- [ ] Full end-to-end video generation verified
+- [x] Cloudflare FLUX image generation verified (`@cf/black-forest-labs/flux-1-schnell`, 4 steps)
+- [x] Full end-to-end video generation verified — 10 scenes → 53.7 sec 1080×1920 MP4 in ~2.5 min (script → images → voice → captions → render)
