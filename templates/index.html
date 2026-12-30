@@ -93,6 +93,30 @@
             <a class="primary-btn" id="downloadLink" download="reel.mp4"><span>⬇</span> Download MP4</a>
             <span class="meta" id="videoMeta"></span>
           </div>
+
+          <div class="edit-panel" id="editPanel">
+            <label class="field-label" for="editPrompt">Isi video mein change karna hai? (edit prompt)</label>
+            <textarea id="editPrompt" spellcheck="false" placeholder="Jaise: Scene 3 ki image aur zyada dark aur scary karo... / Title badal do... / Ek naya scene add karo..."></textarea>
+            <div class="edit-row">
+              <button type="button" class="primary-btn" id="editBtn"><span>✏️</span> Yahi video edit karo</button>
+              <span class="hint-inline">Sirf badle hue scenes dobara banenge — baaki sab wahi rahega.</span>
+            </div>
+            <div class="edit-error" id="editError" hidden></div>
+            <div class="edit-note" id="editNote" hidden></div>
+          </div>
+
+          <div class="meta-panel" id="metaPanel">
+            <div class="meta-head">
+              <div>
+                <h3>Caption, heading, keywords aur description</h3>
+                <p class="muted">Final video ke hisaab se ready-to-post metadata banao.</p>
+              </div>
+              <button type="button" class="ghost-btn" id="metaBtn">📝 Generate karo</button>
+            </div>
+            <div class="meta-error" id="metaError" hidden></div>
+            <div class="meta-result" id="metaResult" hidden></div>
+          </div>
+
           <details class="script-details" id="scriptDetails">
             <summary>Script aur scenes dekho</summary>
             <div id="scriptContent"></div>

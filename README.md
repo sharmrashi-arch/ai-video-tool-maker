@@ -14,6 +14,8 @@ Prompt likho → Gemini Hindi script + scene image prompts banata hai → Cloudf
 - **Hindi voiceover** — Cartesia (primary) + ElevenLabs (fallback), auto-fit timing 50–60 sec
 - **Hindi captions** — Devanagari font (Mukta / Noto Sans Devanagari / Hind) ke saath styled caption overlays
 - **Ken Burns motion** — har scene par zoom / pan / tilt effect
+- **Same-video edit (prompt se)** — video ban jaane ke baad edit prompt likho (jaise "Scene 3 ki image aur scary karo"); script sirf requested hisse mein update hoti hai aur **sirf badle hue scenes** dobara render hote hain (unchanged images, voice aur clips reuse hote hain)
+- **Ready-to-post metadata** — ek click par video ke hisaab se heading, caption, description, keywords aur hashtags, copy buttons ke sath
 - **Live progress UI** — step-by-step progress, scene thumbnails, final video player + MP4 download
 - **Zero-key self-test** — `selftest.py` bina API keys ke render pipeline check karta hai
 
@@ -122,7 +124,39 @@ Keys bharne ke baad app ko **restart** karo. Header ke chips (Gemini / Cloudflar
 3. **Video banao** dabao (ya `Ctrl+Enter`)
 4. Progress dekho → **Download MP4**
 
-Output file: `outputs/<job_id>/final.mp4` (sath mein script, images, audio, captions bhi save hote hain).
+Output file: `outputs/<job_id>/final.mp4` (sath mein script, images, audio, captions, `manifest.json` reuse-tracking aur `metadata.json` bhi save hote hain).
+
+### Same video ko edit karna (prompt se)
+
+Video final hone ke baad **"Isi video mein change karna hai?"** box mein edit prompt likho aur **Yahi video edit karo** dabao:
+
+- Gemini sirf tumhare request wale hisse ko badalta hai — baaki scenes, narration aur prompts word-for-word same rehte hain
+- Unchanged scenes ke images, voice aur rendered clips reuse hote hain (SHA-1 hash verified), sirf badle hue scenes dobara bante hain
+- Wahi `final.mp4` update hota hai aur **"Kya badla"** summary dikhti hai
+
+Edit prompt examples: `Scene 3 ki image aur dark aur scary karo`, `Title badal do`, `Ek naya scene add karo`, `Scene 5 mein ladki ke haath mein purana lantern add karo`
+
+### Caption, heading, keywords aur description
+
+Final video ke niche **📝 Generate karo** button dabao — video ki script ke hisaab se ready metadata milti hai:
+
+- **Heading** — catchy title (max 60 chars)
+- **Caption** — 2-3 line post caption
+- **Description** — story setup (bina twist spoil kiye) + call to action
+- **Keywords** — 12-16 SEO keywords
+- **Hashtags** — 12-16 relevant hashtags
+
+Har field ka alag **Copy** button hai, aur **Sab ek sath copy karo** se poora bundle copy ho jata hai.
+
+### API endpoints
+
+| Method | Route | Kaam |
+|--------|-------|------|
+| GET | `/api/config` | Keys status + styles + scene defaults |
+| POST | `/api/generate` | Naya video job shuru karo |
+| GET | `/api/job/<job_id>` | Job progress / result / metadata |
+| POST | `/api/job/<job_id>/edit` | Same video ko prompt se edit karo (`{ "instruction": "..." }`) |
+| POST | `/api/job/<job_id>/metadata` | Caption / heading / keywords / description banao |
 
 ### JSON input format
 
@@ -188,3 +222,5 @@ Dummy images + tone audio + Hindi captions se 2-scene test video banata hai: `ou
 - [x] Cartesia Hindi voiceover verified (voice: Siya, `hi`)
 - [x] Cloudflare FLUX image generation verified (`@cf/black-forest-labs/flux-1-schnell`, 4 steps)
 - [x] Full end-to-end video generation verified — 10 scenes → 53.7 sec 1080×1920 MP4 in ~2.5 min (script → images → voice → captions → render)
+- [x] Same-video edit via prompt verified — selective reuse (image-only edit ~15 sec; 9/10 clips reused)
+- [x] Social metadata generator verified — heading, caption, description, keywords, hashtags

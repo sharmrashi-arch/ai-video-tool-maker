@@ -72,7 +72,7 @@ const EXAMPLE_JSON = JSON.stringify(
   2
 );
 
-const state = { jobId: null, timer: null, videoUrlLoaded: null };
+const state = { jobId: null, timer: null, videoUrlLoaded: null, lastJob: null, metaSig: null };
 
 function setChip(selector, ok, title) {
   const el = $(selector);
@@ -154,6 +154,207 @@ function showJobError(message) {
   box.textContent = message || "Kuch galat ho gaya.";
 }
 
+function setMetaBusy(busy) {
+  const btn = $("#metaBtn");
+  btn.disabled = busy;
+  btn.innerHTML = busy
+    ? '<span class="spinner-inline"></span> Bana rahe hain...'
+    : "📝 Generate karo";
+}
+
+function resetMetaUI() {
+  state.metaSig = null;
+  const result = $("#metaResult");
+  result.hidden = true;
+  result.innerHTML = "";
+  const err = $("#metaError");
+  err.hidden = true;
+  err.textContent = "";
+  setMetaBusy(false);
+}
+
+async function copyText(text, btn) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (err) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (err2) {
+      ok = false;
+    }
+  }
+  if (btn) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = ok ? "Copied ✓" : "Copy fail";
+    btn.classList.toggle("copied", ok);
+    setTimeout(() => {
+      btn.textContent = btn.dataset.label;
+      btn.classList.remove("copied");
+    }, 1400);
+  }
+}
+
+function makeCopyBtn(text) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "copy-btn";
+  btn.textContent = "Copy";
+  btn.addEventListener("click", () => copyText(text, btn));
+  return btn;
+}
+
+function metaTextBlock(label, text, extraClass) {
+  const block = document.createElement("div");
+  block.className = "meta-block";
+  const head = document.createElement("div");
+  head.className = "meta-block-head";
+  const title = document.createElement("span");
+  title.className = "meta-label";
+  title.textContent = label;
+  head.appendChild(title);
+  head.appendChild(makeCopyBtn(text));
+  block.appendChild(head);
+  const body = document.createElement("div");
+  body.className = "meta-text" + (extraClass ? " " + extraClass : "");
+  body.textContent = text;
+  block.appendChild(body);
+  return block;
+}
+
+function metaChipBlock(label, items, joiner) {
+  const block = document.createElement("div");
+  block.className = "meta-block";
+  const head = document.createElement("div");
+  head.className = "meta-block-head";
+  const title = document.createElement("span");
+  title.className = "meta-label";
+  title.textContent = label;
+  head.appendChild(title);
+  head.appendChild(makeCopyBtn(items.join(joiner)));
+  block.appendChild(head);
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  items.forEach((item) => {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = item;
+    chips.appendChild(chip);
+  });
+  block.appendChild(chips);
+  return block;
+}
+
+function renderMetadata(meta) {
+  state.metaSig = JSON.stringify(meta);
+  const wrap = $("#metaResult");
+  wrap.innerHTML = "";
+  wrap.hidden = false;
+  $("#metaError").hidden = true;
+
+  if (meta.heading) wrap.appendChild(metaTextBlock("Heading", meta.heading, "meta-heading-text"));
+  if (meta.caption) wrap.appendChild(metaTextBlock("Caption", meta.caption));
+  if (meta.description) wrap.appendChild(metaTextBlock("Description", meta.description));
+  if ((meta.keywords || []).length) wrap.appendChild(metaChipBlock("Keywords", meta.keywords, ", "));
+  if ((meta.hashtags || []).length) wrap.appendChild(metaChipBlock("Hashtags", meta.hashtags, " "));
+
+  const allText = [
+    "Heading: " + (meta.heading || ""),
+    "",
+    "Caption:",
+    meta.caption || "",
+    "",
+    "Description:",
+    meta.description || "",
+    "",
+    "Keywords: " + (meta.keywords || []).join(", "),
+    "Hashtags: " + (meta.hashtags || []).join(" "),
+  ].join("\n");
+
+  const actions = document.createElement("div");
+  actions.className = "meta-actions";
+  const allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.className = "ghost-btn copy-all-btn";
+  allBtn.textContent = "Sab ek sath copy karo";
+  allBtn.addEventListener("click", () => copyText(allText, allBtn));
+  actions.appendChild(allBtn);
+  wrap.appendChild(actions);
+}
+
+async function generateMeta() {
+  if (!state.jobId) return;
+  setMetaBusy(true);
+  const errBox = $("#metaError");
+  errBox.hidden = true;
+  try {
+    const res = await fetch(`/api/job/${state.jobId}/metadata`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+    renderMetadata(data.metadata || {});
+  } catch (err) {
+    errBox.hidden = false;
+    errBox.textContent = err.message;
+  } finally {
+    setMetaBusy(false);
+  }
+}
+
+async function editVideo() {
+  if (!state.jobId) return;
+  const instruction = $("#editPrompt").value.trim();
+  const editError = $("#editError");
+  editError.hidden = true;
+  if (!instruction) {
+    editError.hidden = false;
+    editError.textContent = "Pehle likho ki video mein kya change karna hai.";
+    $("#editPrompt").focus();
+    return;
+  }
+
+  if (state.timer) {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+
+  $("#doneBox").hidden = true;
+  $("#errorBox").hidden = true;
+  $("#editNote").hidden = true;
+  resetSteps();
+  resetMetaUI();
+  $("#jobTitle").textContent = "Edit apply ho raha hai...";
+  $("#jobMessage").textContent = "Instruction bhej rahe hain...";
+  $("#jobPct").textContent = "0%";
+  $("#progressFill").style.width = "0%";
+  setBusy(true);
+
+  try {
+    const res = await fetch(`/api/job/${state.jobId}/edit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ instruction }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+    $("#editPrompt").value = "";
+    state.timer = setInterval(fetchJob, 1000);
+    fetchJob();
+  } catch (err) {
+    setBusy(false);
+    if (state.lastJob) renderJob(state.lastJob);
+    editError.hidden = false;
+    editError.textContent = err.message;
+  }
+}
+
 function renderScript(script) {
   const wrap = $("#scriptContent");
   wrap.innerHTML = "";
@@ -177,6 +378,7 @@ function renderScript(script) {
 }
 
 function renderJob(job) {
+  state.lastJob = job;
   const progress = Math.max(0, Math.min(100, Number(job.progress) || 0));
   $("#progressFill").style.width = progress + "%";
   $("#jobPct").textContent = progress + "%";
@@ -189,7 +391,9 @@ function renderJob(job) {
   const images = job.images || [];
   if (images.length) {
     thumbs.hidden = false;
-    if (thumbs.querySelectorAll("img").length !== images.length) {
+    const sig = images.join("|");
+    if (thumbs.dataset.sig !== sig) {
+      thumbs.dataset.sig = sig;
       thumbs.innerHTML = "";
       images.forEach((src) => {
         const img = document.createElement("img");
@@ -202,7 +406,7 @@ function renderJob(job) {
   }
 
   if (job.status === "error") {
-    $("#doneBox").hidden = true;
+    $("#doneBox").hidden = !job.video_url;
     showJobError(job.error);
     return;
   }
@@ -211,6 +415,23 @@ function renderJob(job) {
 
   if (job.status === "done" && job.video_url) {
     $("#doneBox").hidden = false;
+    $("#editError").hidden = true;
+    const note = $("#editNote");
+    if (job.edit_note) {
+      note.hidden = false;
+      note.textContent = "✅ Kya badla: " + job.edit_note;
+    } else {
+      note.hidden = true;
+      note.textContent = "";
+    }
+
+    if (job.metadata) {
+      const metaSig = JSON.stringify(job.metadata);
+      if (state.metaSig !== metaSig) renderMetadata(job.metadata);
+    } else if (state.metaSig) {
+      resetMetaUI();
+    }
+
     if (state.videoUrlLoaded !== job.video_url) {
       state.videoUrlLoaded = job.video_url;
       const player = $("#videoPlayer");
@@ -271,6 +492,11 @@ async function generate() {
   $("#errorBox").hidden = true;
   $("#thumbs").hidden = true;
   $("#thumbs").innerHTML = "";
+  delete $("#thumbs").dataset.sig;
+  $("#editPrompt").value = "";
+  $("#editNote").hidden = true;
+  $("#editError").hidden = true;
+  resetMetaUI();
   $("#jobTitle").textContent = "Job shuru ho raha hai...";
   $("#jobMessage").textContent = "Request bhej rahe hain...";
   $("#jobPct").textContent = "0%";
@@ -308,6 +534,8 @@ function resetToEmpty() {
   }
   state.jobId = null;
   state.videoUrlLoaded = null;
+  state.lastJob = null;
+  resetMetaUI();
   const player = $("#videoPlayer");
   player.pause();
   player.removeAttribute("src");
@@ -347,11 +575,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $("#againBtn").addEventListener("click", resetToEmpty);
+  $("#editBtn").addEventListener("click", editVideo);
+  $("#metaBtn").addEventListener("click", generateMeta);
 
   $("#prompt").addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       generate();
+    }
+  });
+
+  $("#editPrompt").addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      editVideo();
     }
   });
 });
