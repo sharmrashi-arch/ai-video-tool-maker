@@ -224,3 +224,4 @@ Dummy images + tone audio + Hindi captions se 2-scene test video banata hai: `ou
 - [x] Full end-to-end video generation verified — 10 scenes → 53.7 sec 1080×1920 MP4 in ~2.5 min (script → images → voice → captions → render)
 - [x] Same-video edit via prompt verified — selective reuse (image-only edit ~15 sec; 9/10 clips reused)
 - [x] Social metadata generator verified — heading, caption, description, keywords, hashtags
+- [x] Browser UI verified — empty state, job view and done box ab sirf zaroorat par dikhte hain (`[hidden]` CSS fix)
