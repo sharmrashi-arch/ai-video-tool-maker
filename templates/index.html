@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Reel Studio — Prompt se 50-60 sec video</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">▶</div>
+      <div>
+        <h1>AI Reel Studio</h1>
+        <p>Ek prompt ya JSON do — 50-60 second ki video taiyar</p>
+      </div>
+    </div>
+    <div class="key-chips" id="keyChips">
+      <span class="key-chip" id="chipGemini"><i></i>Gemini</span>
+      <span class="key-chip" id="chipCloudflare"><i></i>Cloudflare</span>
+      <span class="key-chip" id="chipVoice"><i></i>Voice</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card panel-editor">
+      <div class="warn-banner" id="warnBanner" hidden></div>
+
+      <label class="field-label" for="prompt">Prompt ya JSON</label>
+      <textarea id="prompt" spellcheck="false" placeholder="Apni kahani ka idea likho — jaise: Ek chhote gaon mein raat ke 2 baje ek ladki ko apne purane ghar ki chhat par kuch aawazein sunai deti hain..."></textarea>
+
+      <div class="example-row">
+        <span class="muted">Try karo:</span>
+        <button type="button" class="chip-btn" data-example="horror">😨 Horror</button>
+        <button type="button" class="chip-btn" data-example="story">📖 Story</button>
+        <button type="button" class="chip-btn" data-example="mythology">🪔 Mythology</button>
+        <button type="button" class="chip-btn" data-example="motivational">🔥 Motivational</button>
+        <button type="button" class="chip-btn" data-example="cinematic3d">🤖 3D</button>
+        <button type="button" class="chip-btn" data-example="documentary">🎥 Documentary</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="select-wrap">
+          <label class="field-label" for="style">Visual style</label>
+          <select id="style"></select>
+        </div>
+        <button type="button" class="ghost-btn" id="jsonBtn">{ } JSON example bharo</button>
+      </div>
+
+      <button type="button" class="primary-btn" id="generateBtn"><span>✨</span> Video banao</button>
+      <p class="hint">Output: 50-60 sec • 9:16 (1080×1920) • Hindi voiceover + captions. JSON paste karoge to Gemini ki zaroorat nahi — bas <code>scenes</code> list usmein honi chahiye.</p>
+    </section>
+
+    <section class="card panel-result">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🎬</div>
+        <h2>Taiyar hai banane ke liye</h2>
+        <p>Left mein prompt likho, style chuno, aur <b>Video banao</b> dabao.<br>Yahan progress, images aur final video dikhegi.</p>
+        <div class="flow-chips">
+          <span>Script</span><span>→</span><span>Images</span><span>→</span><span>Voice</span><span>→</span><span>Captions</span><span>→</span><span>MP4</span>
+        </div>
+      </div>
+
+      <div class="job-view" id="jobView" hidden>
+        <div class="job-head">
+          <div class="job-titles">
+            <h2 id="jobTitle">Video ban rahi hai...</h2>
+            <p id="jobMessage">...</p>
+          </div>
+          <div class="job-pct" id="jobPct">0%</div>
+        </div>
+
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+        <ol class="steps" id="steps">
+          <li data-step="script"><span class="ico"></span><span class="txt">Script aur scenes</span></li>
+          <li data-step="images"><span class="ico"></span><span class="txt">Scene images</span></li>
+          <li data-step="voice"><span class="ico"></span><span class="txt">Hindi voiceover</span></li>
+          <li data-step="render"><span class="ico"></span><span class="txt">Captions + render</span></li>
+          <li data-step="done"><span class="ico"></span><span class="txt">Final video</span></li>
+        </ol>
+
+        <div class="thumbs" id="thumbs" hidden></div>
+        <div class="error-box" id="errorBox" hidden></div>
+
+        <div class="done-box" id="doneBox" hidden>
+          <div class="video-wrap">
+            <video id="videoPlayer" controls playsinline preload="metadata"></video>
+          </div>
+          <div class="done-actions">
+            <a class="primary-btn" id="downloadLink" download="reel.mp4"><span>⬇</span> Download MP4</a>
+            <span class="meta" id="videoMeta"></span>
+          </div>
+          <details class="script-details" id="scriptDetails">
+            <summary>Script aur scenes dekho</summary>
+            <div id="scriptContent"></div>
+          </details>
+          <button type="button" class="ghost-btn" id="againBtn">+ Nayi video banao</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Keys sirf <code>.env</code> mein rehti hain — kabhi code ya GitHub par mat daalo.</footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
